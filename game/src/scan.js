@@ -80,9 +80,14 @@ export function updateHarvest(state, dt, holding) {
 }
 
 export function collectResources(state, amounts, label) {
+  if (!state.carry) state.carry = {};
   let gained = 0;
   for (const [key, value] of Object.entries(amounts)) {
-    const whole = Math.floor(value);
+    // Keep the fractional part: a per-frame harvest gain is under one unit,
+    // and flooring each frame would throw it away forever.
+    const carried = (state.carry[key] ?? 0) + value;
+    const whole = Math.floor(carried);
+    state.carry[key] = carried - whole;
     if (whole <= 0) continue;
     if (key === 'fuel') {
       state.ship.fuel = Math.min(100, state.ship.fuel + whole);

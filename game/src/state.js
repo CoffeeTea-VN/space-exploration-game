@@ -33,6 +33,9 @@ export function createGameState(seed) {
     },
     resources: { titanium: 0, helium: 0, xeno: 0, water: 0, credits: 0 },
     cargoTotal: 0,
+    // Fractional gains not yet whole: harvest credits fractions every frame,
+    // so they wait here until they add up to a whole unit.
+    carry: {},
     surveyedCount: 0,
     log: [],
     scan: { active: false, target: null, progress: 0 },
