@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starlight Survey — The Aurelia Reach</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand">
+      <span class="brand-mark">&#10022;</span>
+      <span class="brand-name">STARLIGHT SURVEY</span>
+      <span class="brand-sub">The Aurelia Reach &middot; Survey Vessel SS Lumen</span>
+    </div>
+    <div id="clock" class="clock">SOL 1 &middot; 00:00</div>
+  </header>
+
+  <div id="resources" class="panel">
+    <div class="res" id="res-fuel"><span class="res-label">FUEL</span><span class="res-value">100</span><span class="res-bar"><i style="width:100%"></i></span></div>
+    <div class="res" id="res-hull"><span class="res-label">HULL</span><span class="res-value">100</span><span class="res-bar"><i style="width:100%"></i></span></div>
+    <div class="res"><span class="res-label">TITANIUM</span><span class="res-value" id="res-titanium">0</span></div>
+    <div class="res"><span class="res-label">HELIUM-3</span><span class="res-value" id="res-helium">0</span></div>
+    <div class="res"><span class="res-label">XENOCRYSTAL</span><span class="res-value" id="res-xeno">0</span></div>
+    <div class="res"><span class="res-label">WATER ICE</span><span class="res-value" id="res-water">0</span></div>
+    <div class="res"><span class="res-label">CREDITS</span><span class="res-value" id="res-credits">0</span></div>
+    <div class="res"><span class="res-label">SURVEYED</span><span class="res-value" id="res-surveyed">0 / 8</span></div>
+  </div>
+
+  <main id="stage">
+    <canvas id="game" width="1280" height="800"></canvas>
+
+    <aside id="mission" class="panel">
+      <h2>MISSION</h2>
+      <ol id="objectives">
+        <li data-obj="survey">Survey all 8 worlds <span id="obj-survey">0/8</span></li>
+        <li data-obj="cargo">Collect 500 units of resources <span id="obj-cargo">0/500</span></li>
+        <li data-obj="return">Return to Meridian Station</li>
+      </ol>
+      <p class="hint">Thrust burns fuel. Plan your route: scan a world (<b>E</b>), harvest it (<b>F</b>), refuel at the station.</p>
+    </aside>
+
+    <aside id="logpanel" class="panel">
+      <h2>DISCOVERY LOG</h2>
+      <ul id="log"></ul>
+    </aside>
+
+    <div id="toast"></div>
+
+    <div id="survey" class="panel hidden">
+      <button id="survey-close" aria-label="Close">&times;</button>
+      <h2 id="survey-title">World survey</h2>
+      <p id="survey-blurb"></p>
+      <table id="survey-table"></table>
+      <p id="survey-note"></p>
+    </div>
+
+    <div id="start" class="overlay">
+      <div class="overlay-card">
+        <p class="overlay-kicker">MAKE.FUN &middot; BEST SPACE EXPLORATION GAME</p>
+        <h1>STARLIGHT SURVEY</h1>
+        <p class="overlay-sub">The Aurelia Reach &mdash; eight worlds, one small ship, a tank of fuel.</p>
+        <p>Fly the survey vessel <b>SS Lumen</b>. Scan every world, harvest what each one hides, and make it home to Meridian Station before your fuel runs dry. Anomalies drift between the orbits &mdash; the strange ones pay best.</p>
+        <dl class="controls">
+          <div><dt>W / &uarr;</dt><dd>Thrust</dd></div>
+          <div><dt>A D / &larr; &rarr;</dt><dd>Steer</dd></div>
+          <div><dt>S / &darr;</dt><dd>Brake</dd></div>
+          <div><dt>E</dt><dd>Scan nearby world</dd></div>
+          <div><dt>F (hold)</dt><dd>Harvest surveyed world</dd></div>
+          <div><dt>Click a world</dt><dd>Autopilot to it</dd></div>
+          <div><dt>P / M</dt><dd>Pause / Sound</dd></div>
+        </dl>
+        <button id="launch" class="big-button">LAUNCH SURVEY</button>
+        <p class="overlay-foot">Original game &middot; plays offline, no network &middot; keyboard &amp; mouse</p>
+      </div>
+    </div>
+
+    <div id="end" class="overlay hidden">
+      <div class="overlay-card">
+        <p class="overlay-kicker" id="end-kicker">MISSION COMPLETE</p>
+        <h1 id="end-title">The Reach is mapped.</h1>
+        <p id="end-text"></p>
+        <table id="end-table"></table>
+        <button id="again" class="big-button">FLY AGAIN</button>
+      </div>
+    </div>
+  </main>
+
+  <footer id="controls">
+    <span><b>W A S D</b> fly</span><span><b>E</b> scan</span><span><b>F</b> harvest</span><span><b>Click</b> autopilot</span><span><b>P</b> pause</span><span><b>M</b> sound</span><span><b>R</b> restart</span>
+  </footer>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

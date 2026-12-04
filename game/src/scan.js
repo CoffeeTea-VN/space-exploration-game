@@ -1,0 +1,143 @@
+// Scanning, harvesting, anomalies, asteroid hits and docking at the station.
+
+import { distance } from './rng.js';
+import { addLog, missionDone } from './state.js';
+
+const SCAN_RANGE = 260;
+const SCAN_TIME = 1.4;
+const HARVEST_RANGE = 110;
+const HARVEST_RATE = 26;
+
+export function nearestPlanetInRange(state, range) {
+  let best = null;
+  let bestD = range;
+  for (const p of state.system.planets) {
+    const d = distance(state.ship.x, state.ship.y, p.x, p.y) - p.size;
+    if (d < bestD) { bestD = d; best = p; }
+  }
+  return best;
+}
+
+export function tryScan(state) {
+  if (state.scan.active || state.over || state.complete) return false;
+  const planet = nearestPlanetInRange(state, SCAN_RANGE);
+  if (!planet) return false;
+  if (planet.surveyed) {
+    addLog(state, `${planet.name} is already surveyed — hold F to harvest it.`, 'info');
+    return false;
+  }
+  state.scan = { active: true, target: planet, progress: 0 };
+  return true;
+}
+
+export function updateScan(state, dt, onSurveyed) {
+  if (!state.scan.active) return;
+  const planet = state.scan.target;
+  const d = distance(state.ship.x, state.ship.y, planet.x, planet.y) - planet.size;
+  if (d > SCAN_RANGE + 40) {
+    state.scan = { active: false, target: null, progress: 0 };
+    addLog(state, `Scan of ${planet.name} lost — drifted out of range.`, 'bad');
+    return;
+  }
+  state.scan.progress += dt / SCAN_TIME;
+  if (state.scan.progress >= 1) {
+    state.scan = { active: false, target: null, progress: 0 };
+    planet.surveyed = true;
+    state.surveyedCount += 1;
+    const sample = sampleYield(planet);
+    collectResources(state, sample, `Survey sample from ${planet.name}`);
+    addLog(state, `Surveyed ${planet.name} (${planet.kind}). ${planet.blurb}`, 'find');
+    if (onSurveyed) onSurveyed(planet);
+  }
+}
+
+function sampleYield(planet) {
+  const out = {};
+  for (const [key, value] of Object.entries(planet.yield)) {
+    out[key] = Math.round(value * 0.12);
+  }
+  return out;
+}
+
+export function updateHarvest(state, dt, holding) {
+  const planet = nearestPlanetInRange(state, HARVEST_RANGE);
+  if (!holding || !planet || !planet.surveyed || planet.remaining <= 0) {
+    state.harvest = { active: false, target: null };
+    return;
+  }
+  state.harvest = { active: true, target: planet };
+  state.ship.fuel = Math.max(0, state.ship.fuel - 1.5 * dt);
+  const take = Math.min(HARVEST_RATE * dt, planet.remaining);
+  planet.remaining -= take;
+  const gained = {};
+  const keys = Object.keys(planet.yield).filter((k) => planet.yield[k] > 0);
+  const total = keys.reduce((s, k) => s + planet.yield[k], 0);
+  for (const k of keys) gained[k] = take * (planet.yield[k] / total);
+  collectResources(state, gained, null);
+  if (planet.remaining <= 0.5) {
+    addLog(state, `${planet.name} is mined out — nothing left to harvest here.`, 'info');
+  }
+}
+
+export function collectResources(state, amounts, label) {
+  let gained = 0;
+  for (const [key, value] of Object.entries(amounts)) {
+    const whole = Math.floor(value);
+    if (whole <= 0) continue;
+    if (key === 'fuel') {
+      state.ship.fuel = Math.min(100, state.ship.fuel + whole);
+    } else if (key === 'credits') {
+      state.resources.credits += whole;
+    } else if (key in state.resources) {
+      state.resources[key] += whole;
+      gained += whole;
+    }
+  }
+  if (gained > 0) state.cargoTotal += gained;
+  if (label && gained > 0) addLog(state, `${label}: +${gained} units.`, 'good');
+}
+
+export function checkAnomalies(state, onFound) {
+  for (const a of state.system.anomalies) {
+    if (a.found) continue;
+    if (distance(state.ship.x, state.ship.y, a.x, a.y) < 130) {
+      a.found = true;
+      addLog(state, `Anomaly found — ${a.name}. ${a.blurb}`, 'find');
+      collectResources(state, a.reward, a.name);
+      if (onFound) onFound(a);
+    }
+  }
+}
+
+export function checkAsteroids(state) {
+  for (const rock of state.system.asteroids) {
+    if (distance(state.ship.x, state.ship.y, rock.x, rock.y) < rock.r + 12) {
+      state.ship.hull = Math.max(0, state.ship.hull - 9);
+      state.ship.vx = (state.ship.x - rock.x) * 1.6;
+      state.ship.vy = (state.ship.y - rock.y) * 1.6;
+      rock.vx *= -1;
+      rock.vy *= -1;
+      addLog(state, 'Hull strike! An asteroid clipped the SS Lumen (−9 hull).', 'bad');
+      return true;
+    }
+  }
+  return false;
+}
+
+export function updateDocking(state, onDocked) {
+  const st = state.system.station;
+  const near = distance(state.ship.x, state.ship.y, st.x, st.y) < 70;
+  const slow = Math.hypot(state.ship.vx, state.ship.vy) < 60;
+  if (near && slow && !state.docked) {
+    state.docked = true;
+    state.ship.fuel = 100;
+    state.ship.hull = Math.min(100, state.ship.hull + 25);
+    addLog(state, 'Docked at Meridian Station — tanks full, hull patched.', 'good');
+    if (missionDone(state)) {
+      state.complete = true;
+      if (onDocked) onDocked();
+    }
+  } else if (!near) {
+    state.docked = false;
+  }
+}

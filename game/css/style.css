@@ -1,0 +1,245 @@
+/* Starlight Survey — interface styling. Deep-space navy, cyan instruments,
+   amber resource figures. All system fonts; nothing loads over the network. */
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #04060f;
+  color: #d7e6f2;
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+}
+
+#app {
+  width: 1280px;
+  margin: 0 auto;
+  padding: 10px 12px 8px;
+}
+
+#topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 2px 4px 8px;
+  border-bottom: 1px solid #1b2c47;
+}
+
+.brand-mark { color: #ffd166; font-size: 20px; margin-right: 8px; }
+.brand-name {
+  font-size: 20px;
+  letter-spacing: 4px;
+  font-weight: 700;
+  color: #f2f7ff;
+}
+.brand-sub { color: #7fa3c7; margin-left: 12px; font-size: 12px; letter-spacing: 1px; }
+.clock { color: #ffd166; font-variant-numeric: tabular-nums; letter-spacing: 2px; font-weight: 600; }
+
+.panel {
+  background: rgba(10, 18, 36, 0.92);
+  border: 1px solid #1e3a5f;
+  border-radius: 8px;
+}
+
+#resources {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 8px 10px;
+}
+.res {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  background: #0a1428;
+  border: 1px solid #16294a;
+  border-radius: 6px;
+}
+.res-label {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #7fa3c7;
+}
+.res-value {
+  display: block;
+  font-size: 20px;
+  font-weight: 700;
+  color: #ffd166;
+  font-variant-numeric: tabular-nums;
+}
+.res-bar {
+  display: block;
+  height: 5px;
+  margin-top: 4px;
+  background: #12233f;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.res-bar i { display: block; height: 100%; background: #37c8e8; border-radius: 3px; }
+.res.low .res-value { color: #ff6b6b; }
+.res.low .res-bar i { background: #ff6b6b; }
+#res-fuel .res-bar i { background: #37c8e8; }
+#res-hull .res-bar i { background: #7ee081; }
+
+#stage { position: relative; width: 1256px; height: 800px; }
+#game {
+  display: block;
+  width: 1256px;
+  height: 800px;
+  background: #03040a;
+  border: 1px solid #1e3a5f;
+  border-radius: 8px;
+  cursor: crosshair;
+}
+
+#mission {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  width: 248px;
+  padding: 10px 12px;
+}
+#mission h2, #logpanel h2, #survey h2 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: #7fa3c7;
+}
+#objectives { margin: 0; padding-left: 18px; line-height: 1.5; }
+#objectives li { margin: 2px 0; }
+#objectives li.done { color: #7ee081; text-decoration: line-through; }
+#objectives span { color: #ffd166; font-variant-numeric: tabular-nums; }
+.hint { font-size: 12px; line-height: 1.45; color: #a9c3dc; margin: 8px 0 0; }
+.hint b { color: #ffd166; }
+
+#logpanel {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 300px;
+  max-height: 330px;
+  padding: 10px 12px;
+  overflow: hidden;
+}
+#log { list-style: none; margin: 0; padding: 0; font-size: 12px; line-height: 1.4; }
+#log li { padding: 4px 0; border-top: 1px dashed #1e3a5f; }
+#log li:first-child { border-top: none; }
+#log .log-time { color: #ffd166; font-variant-numeric: tabular-nums; margin-right: 6px; }
+#log li.kind-find { color: #9fe8ff; }
+#log li.kind-good { color: #7ee081; }
+#log li.kind-bad { color: #ff9a9a; }
+#log li.kind-info { color: #a9c3dc; }
+
+#toast {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  background: rgba(6, 14, 30, 0.95);
+  border: 1px solid #37c8e8;
+  border-radius: 20px;
+  color: #eaf6ff;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+  white-space: nowrap;
+}
+#toast.show { opacity: 1; }
+
+#survey {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 430px;
+  padding: 18px 20px;
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.7);
+  z-index: 5;
+}
+#survey.hidden { display: none; }
+#survey-close {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  background: none;
+  border: none;
+  color: #7fa3c7;
+  font-size: 22px;
+  cursor: pointer;
+}
+#survey h2 { font-size: 16px; color: #f2f7ff; letter-spacing: 1px; }
+#survey-blurb { color: #a9c3dc; line-height: 1.5; margin: 4px 0 10px; }
+#survey-table, #end-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+#survey-table td, #end-table td { padding: 4px 2px; border-top: 1px solid #1e3a5f; }
+#survey-table td:last-child, #end-table td:last-child { text-align: right; color: #ffd166; font-variant-numeric: tabular-nums; }
+#survey-note { color: #7ee081; font-size: 12px; margin: 10px 0 0; }
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 4, 12, 0.72);
+  border-radius: 8px;
+  z-index: 10;
+}
+.overlay.hidden { display: none; }
+.overlay-card {
+  width: 640px;
+  padding: 28px 34px;
+  background: rgba(8, 16, 34, 0.97);
+  border: 1px solid #2a4d78;
+  border-radius: 12px;
+  text-align: center;
+  box-shadow: 0 16px 60px rgba(0, 0, 0, 0.8);
+}
+.overlay-kicker { color: #37c8e8; letter-spacing: 4px; font-size: 11px; margin: 0 0 6px; }
+.overlay-card h1 {
+  margin: 0 0 8px;
+  font-size: 40px;
+  letter-spacing: 6px;
+  color: #f2f7ff;
+}
+.overlay-sub { color: #ffd166; font-size: 15px; margin: 0 0 14px; }
+.overlay-card p { line-height: 1.55; color: #c3d6ea; }
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 18px;
+  text-align: left;
+  margin: 16px auto 6px;
+  width: 470px;
+}
+.controls div { display: flex; gap: 10px; }
+.controls dt { width: 128px; color: #ffd166; font-weight: 700; }
+.controls dd { margin: 0; color: #a9c3dc; }
+.big-button {
+  margin-top: 16px;
+  padding: 12px 34px;
+  font-size: 16px;
+  letter-spacing: 3px;
+  font-weight: 700;
+  color: #04101f;
+  background: #ffd166;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.big-button:hover { background: #ffdf8a; }
+.overlay-foot { font-size: 11px; color: #7fa3c7; margin: 14px 0 0; }
+
+#controls {
+  display: flex;
+  gap: 22px;
+  justify-content: center;
+  padding: 8px 0 2px;
+  color: #7fa3c7;
+  font-size: 12px;
+}
+#controls b { color: #d7e6f2; }
