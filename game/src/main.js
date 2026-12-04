@@ -23,6 +23,10 @@ const seed = seedParam ? parseInt(seedParam, 10) : (Math.random() * 1e9) | 0;
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 
+// Test hook for automated play-testing (headless Chrome drives the game
+// through this): reads the live state, never changes the game itself.
+window.__starlight = () => state;
+
 let state = createGameState(seed);
 let strandedTimer = 0;
 
