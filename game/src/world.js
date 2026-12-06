@@ -65,6 +65,11 @@ const ANOMALY_DEFS = [
     blurb: 'A black slab older than the Reach, humming at a frequency no instrument can name. It answers with xenocrystal.',
     reward: { xeno: 40, credits: 40 },
   },
+  {
+    id: 'veil', name: 'The Aurora Veil', kind: 'veil',
+    blurb: 'A pocket of charged starlight that crawls over the hull and seals every micro-fracture it finds.',
+    reward: { hull: 25 },
+  },
 ];
 
 export function buildSystem(rng) {
@@ -88,7 +93,7 @@ export function buildSystem(rng) {
   const anomalies = ANOMALY_DEFS.map((def) => {
     let x = 0;
     let y = 0;
-    for (let attempt = 0; attempt < 12; attempt++) {
+    for (let attempt = 0; attempt < 16; attempt++) {
       const angle = rng() * Math.PI * 2;
       const radius = range(rng, 300, 1000);
       x = star.x + Math.cos(angle) * radius;
@@ -109,6 +114,20 @@ export function buildSystem(rng) {
       pulse: rng() * Math.PI * 2,
     };
   });
+
+  // Anomalies also keep clear of each other, so their labels never collide
+  // on the chart: a too-close one is walked outward along its own ray.
+  for (let i = 1; i < anomalies.length; i++) {
+    for (let j = 0; j < i; j++) {
+      const a = anomalies[i];
+      const b = anomalies[j];
+      if (Math.hypot(a.x - b.x, a.y - b.y) < 280) {
+        const ang = Math.atan2(a.y - star.y, a.x - star.x) + 0.85;
+        a.x = star.x + Math.cos(ang) * 760;
+        a.y = star.y + Math.sin(ang) * 760 * 0.7;
+      }
+    }
+  }
 
   const asteroids = [];
   for (let i = 0; i < 26; i++) {

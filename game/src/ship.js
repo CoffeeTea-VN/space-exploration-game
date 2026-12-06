@@ -1,4 +1,5 @@
-// Ship flight: thrust, steering, braking, drift and the autopilot.
+// Ship flight: thrust, steering, braking, drift and the autopilot. Station
+// refits bend the numbers through state.mods (bigger drive, thriftier burn).
 
 import { clamp, distance } from './rng.js';
 import { WORLD_WIDTH, WORLD_HEIGHT } from './world.js';
@@ -48,9 +49,9 @@ export function updateShip(state, input, dt) {
 
 function applyThrust(state, dt) {
   const ship = state.ship;
-  ship.vx += Math.cos(ship.angle) * THRUST * dt;
-  ship.vy += Math.sin(ship.angle) * THRUST * dt;
-  ship.fuel = Math.max(0, ship.fuel - FUEL_PER_SECOND * dt);
+  ship.vx += Math.cos(ship.angle) * THRUST * state.mods.thrustMul * dt;
+  ship.vy += Math.sin(ship.angle) * THRUST * state.mods.thrustMul * dt;
+  ship.fuel = Math.max(0, ship.fuel - FUEL_PER_SECOND * state.mods.fuelUseMul * dt);
   ship.thrusting = true;
 }
 
@@ -79,13 +80,34 @@ function spawnExhaust(state, dt) {
   if (!ship.thrusting) return;
   const backX = ship.x - Math.cos(ship.angle) * 16;
   const backY = ship.y - Math.sin(ship.angle) * 16;
+  // Two-tone plume: a hot amber core inside a cool cyan sheath.
   state.particles.push({
     x: backX, y: backY,
     vx: -Math.cos(ship.angle) * 90 + (Math.random() - 0.5) * 40,
     vy: -Math.sin(ship.angle) * 90 + (Math.random() - 0.5) * 40,
-    life: 0.5, maxLife: 0.5, size: 3.5,
+    life: 0.55, maxLife: 0.55, size: 4.2,
+    color: Math.random() < 0.55 ? '#ffb347' : '#57d7f2',
   });
-  if (state.particles.length > 240) state.particles.splice(0, state.particles.length - 240);
+  if (state.particles.length > 260) state.particles.splice(0, state.particles.length - 260);
+  void dt;
+}
+
+// A radial burst of sparks — discoveries, dockings and other good news.
+export function spawnBurst(state, x, y, color, count) {
+  for (let i = 0; i < (count || 22); i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const speed = 30 + Math.random() * 110;
+    state.particles.push({
+      x, y,
+      vx: Math.cos(ang) * speed,
+      vy: Math.sin(ang) * speed,
+      life: 0.7 + Math.random() * 0.5,
+      maxLife: 1.1,
+      size: 3 + Math.random() * 2.5,
+      color,
+    });
+  }
+  if (state.particles.length > 320) state.particles.splice(0, state.particles.length - 320);
 }
 
 export function updateParticles(state, dt) {

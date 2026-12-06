@@ -23,6 +23,17 @@ export function clamp(value, min, max) {
   return value < min ? min : value > max ? max : value;
 }
 
+// FNV-1a string hash: render.js seeds a per-world feature pattern from a
+// planet's id, so its lava cracks and continents sit still frame to frame.
+export function hashString(text) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
 export function distance(ax, ay, bx, by) {
   return Math.hypot(ax - bx, ay - by);
 }

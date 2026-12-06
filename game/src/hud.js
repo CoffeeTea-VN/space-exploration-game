@@ -28,17 +28,18 @@ export function formatLogTime(entry) {
 export function updateHud(state) {
   const ship = state.ship;
   $('res-fuel').querySelector('.res-value').textContent = Math.ceil(ship.fuel);
-  $('res-fuel').querySelector('.res-bar i').style.width = `${ship.fuel}%`;
-  $('res-fuel').classList.toggle('low', ship.fuel < 25);
+  $('res-fuel').querySelector('.res-bar i').style.width = `${(ship.fuel / ship.fuelCap) * 100}%`;
+  $('res-fuel').classList.toggle('low', ship.fuel < ship.fuelCap * 0.25);
   $('res-hull').querySelector('.res-value').textContent = Math.ceil(ship.hull);
-  $('res-hull').querySelector('.res-bar i').style.width = `${ship.hull}%`;
-  $('res-hull').classList.toggle('low', ship.hull < 30);
+  $('res-hull').querySelector('.res-bar i').style.width = `${(ship.hull / ship.hullCap) * 100}%`;
+  $('res-hull').classList.toggle('low', ship.hull < ship.hullCap * 0.3);
   $('res-titanium').textContent = Math.floor(state.resources.titanium);
   $('res-helium').textContent = Math.floor(state.resources.helium);
   $('res-xeno').textContent = Math.floor(state.resources.xeno);
   $('res-water').textContent = Math.floor(state.resources.water);
   $('res-credits').textContent = Math.floor(state.resources.credits);
   $('res-surveyed').textContent = `${state.surveyedCount} / ${state.system.planets.length}`;
+  $('res-score').textContent = computeScore(state);
   $('clock').textContent = `SOL ${state.sol} · ${fmtClock(state.solClock)}`;
 
   $('obj-survey').textContent = `${state.surveyedCount}/${state.system.planets.length}`;

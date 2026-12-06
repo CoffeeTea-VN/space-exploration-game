@@ -1,7 +1,8 @@
 // Starlight Survey — bootstrap and game loop. Wires input, flight, scanning,
-// the HUD and the screenshot presets together.
+// the camera, hazard events, station refits, the codex, the HUD and the
+// screenshot presets together.
 
-import { createGameState, addLog, missionDone } from './state.js';
+import { createGameState, addLog, updateFloaters } from './state.js';
 import { updateSystem } from './world.js';
 import { updateShip, updateParticles, nearestBody } from './ship.js';
 import {
@@ -14,6 +15,10 @@ import {
 import { createInput } from './input.js';
 import * as audio from './audio.js';
 import { applyShotPreset } from './shots.js';
+import { stepCamera, setCameraMode, snapCameraToShip, screenToWorld } from './camera.js';
+import { EVENTS, eventForTrigger, openEvent, resolveEvent } from './events.js';
+import { buyUpgrade, renderStationPanel } from './upgrades.js';
+import { renderCodexPanel } from './codex.js';
 
 const params = new URLSearchParams(location.search);
 const seedParam = params.get('seed');
@@ -30,12 +35,83 @@ window.__starlight = () => state;
 let state = createGameState(seed);
 let strandedTimer = 0;
 
+function uiOpen() {
+  return Boolean(state.ui.event || state.ui.codexOpen || state.ui.stationOpen);
+}
+
+// ---------- panels ----------
+
+function openStation() {
+  if (!state.docked && !state.complete) {
+    showToast(state, 'The refit bay is at Meridian Station — dock there first.');
+    return;
+  }
+  state.ui.stationOpen = true;
+  renderStationPanel(state);
+  document.getElementById('station').classList.remove('hidden');
+}
+
+function closeStation() {
+  state.ui.stationOpen = false;
+  document.getElementById('station').classList.add('hidden');
+}
+
+function toggleCodex() {
+  state.ui.codexOpen = !state.ui.codexOpen;
+  if (state.ui.codexOpen) {
+    renderCodexPanel(state);
+    document.getElementById('codex').classList.remove('hidden');
+  } else {
+    document.getElementById('codex').classList.add('hidden');
+  }
+}
+
+function closeCodex() {
+  state.ui.codexOpen = false;
+  document.getElementById('codex').classList.add('hidden');
+}
+
+function toggleChart() {
+  const next = state.camera.mode === 'chart' ? 'follow' : 'chart';
+  setCameraMode(state, next);
+  showToast(state, next === 'chart' ? 'Full chart — the whole Reach.' : 'Follow cam — riding with the Lumen.');
+}
+
+// The modal modules render their own buttons; their clicks land here.
+window.__starlightBuy = (id) => {
+  const message = buyUpgrade(state, id);
+  renderStationPanel(state);
+  updateHud(state);
+  showToast(state, message);
+  audio.playCollect();
+};
+
+window.__starlightEventChoice = (index) => {
+  const result = resolveEvent(state, index);
+  if (result) {
+    showToast(state, 'Decision logged in the ship’s record.');
+    audio.playSurvey();
+    updateHud(state);
+  }
+};
+
+function maybeEvent(type, id) {
+  const event = eventForTrigger(state, type, id);
+  if (!event) return;
+  hideSurveyPanel();
+  openEvent(state, event);
+  audio.playAlarm();
+}
+
+// ---------- game flow ----------
+
 function startGame() {
   document.getElementById('start').classList.add('hidden');
   hideEndOverlay();
   hideSurveyPanel();
   state.started = true;
   state.paused = false;
+  snapCameraToShip(state);
   audio.ensureAudio();
   if (state.log.length === 0) {
     addLog(state, 'SS Lumen launched from Meridian Station.', 'info');
@@ -50,6 +126,9 @@ function restart() {
   strandedTimer = 0;
   document.getElementById('end').classList.add('hidden');
   document.getElementById('survey').classList.add('hidden');
+  document.getElementById('station').classList.add('hidden');
+  document.getElementById('codex').classList.add('hidden');
+  document.getElementById('event').classList.add('hidden');
   if (shot) {
     setupShot();
   } else {
@@ -71,14 +150,49 @@ function setupShot() {
   const actions = applyShotPreset(state, shot);
   document.getElementById('start').classList.add('hidden');
   if (actions.openSurvey) showSurveyPanel(actions.openSurvey);
+  if (actions.showEvent) {
+    const event = EVENTS.find((e) => e.id === actions.showEvent);
+    if (event) openEvent(state, event);
+  }
+  if (actions.openStation) {
+    state.ui.stationOpen = true;
+    renderStationPanel(state);
+    document.getElementById('station').classList.remove('hidden');
+  }
+  if (actions.openCodex) {
+    state.ui.codexOpen = true;
+    renderCodexPanel(state);
+    document.getElementById('codex').classList.remove('hidden');
+  }
   if (actions.showEnd) showEndOverlay(state, true);
+  updateHud(state);
 }
 
 const input = createInput(canvas, {
+  toWorld: (sx, sy) => screenToWorld(state, sx, sy),
   onKey(code) {
     audio.ensureAudio();
     if (code === 'Enter' && !state.started) { startGame(); return; }
     if (!state.started) return;
+    if (state.ui.event) {
+      if (code === 'Digit1') window.__starlightEventChoice(0);
+      if (code === 'Digit2') window.__starlightEventChoice(1);
+      return;
+    }
+    if (code === 'Tab') { toggleChart(); return; }
+    if (code === 'KeyC') { toggleCodex(); return; }
+    if (code === 'KeyB') {
+      if (state.ui.stationOpen) closeStation();
+      else openStation();
+      return;
+    }
+    if (code === 'Escape') {
+      hideSurveyPanel();
+      closeStation();
+      closeCodex();
+      return;
+    }
+    if (uiOpen()) return;
     if (code === 'KeyE') {
       if (tryScan(state)) {
         audio.playScan();
@@ -96,11 +210,10 @@ const input = createInput(canvas, {
       showToast(state, state.soundOn ? 'Sound on.' : 'Sound off.');
     }
     if (code === 'KeyR') restart();
-    if (code === 'Escape') hideSurveyPanel();
   },
   onWorldClick(wx, wy) {
     audio.ensureAudio();
-    if (!state.started || state.over || state.complete) return;
+    if (!state.started || state.over || state.complete || uiOpen()) return;
     const hit = nearestBody(state, wx, wy, 420);
     if (hit) {
       const target = hit.body;
@@ -119,11 +232,19 @@ const input = createInput(canvas, {
 document.getElementById('launch').addEventListener('click', startGame);
 document.getElementById('again').addEventListener('click', restart);
 document.getElementById('survey-close').addEventListener('click', hideSurveyPanel);
+document.getElementById('station-close').addEventListener('click', closeStation);
+document.getElementById('codex-close').addEventListener('click', closeCodex);
+document.getElementById('btn-station').addEventListener('click', () => {
+  if (state.ui.stationOpen) closeStation();
+  else openStation();
+});
+document.getElementById('btn-codex').addEventListener('click', toggleCodex);
+document.getElementById('btn-chart').addEventListener('click', toggleChart);
 
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = 0.016;
-  if (state.started && !state.paused && !state.over && !state.complete) {
+  if (state.started && !state.paused && !state.over && !state.complete && !uiOpen()) {
     state.time += dt;
     state.solClock += dt;
     if (state.solClock >= 60) {
@@ -133,13 +254,18 @@ function frame(now) {
     updateSystem(state.system, dt);
     updateShip(state, input, dt);
     updateParticles(state, dt);
+    updateFloaters(state, dt);
     updateScan(state, dt, (planet) => {
       audio.playSurvey();
       showSurveyPanel(planet);
       showToast(state, `${planet.name} surveyed — hold F nearby to harvest it.`);
+      maybeEvent('survey', planet.id);
     });
     updateHarvest(state, dt, input.harvest);
-    checkAnomalies(state, () => audio.playCollect());
+    checkAnomalies(state, (anomaly) => {
+      audio.playCollect();
+      maybeEvent('anomaly', anomaly.id);
+    });
     if (checkAsteroids(state)) audio.playAlarm();
     updateDocking(state, () => {
       audio.playDock();
@@ -161,12 +287,15 @@ function frame(now) {
     if (state.ship.hull <= 0) {
       endGame(false, 'Hull failure — the SS Lumen broke apart in the asteroid belt.');
     }
-    if (state.ship.fuel <= 0 && state.ship.fuel > -1 && !state.warnedFuel) {
+    if (state.ship.fuel <= 0 && !state.warnedFuel) {
       state.warnedFuel = true;
       addLog(state, 'Fuel empty! Drift to the station or an anomaly — or restart (R).', 'bad');
       audio.playAlarm();
     }
+  } else if (state.started) {
+    audio.stopThrust();
   }
+  if (state.started && !shot) stepCamera(state, dt);
   drawWorld(ctx, state);
   updateHud(state);
 }

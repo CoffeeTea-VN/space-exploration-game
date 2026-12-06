@@ -243,3 +243,133 @@ html, body {
   font-size: 12px;
 }
 #controls b { color: #d7e6f2; }
+
+/* Panel buttons under the mission list. */
+.panel-buttons { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
+.mini-button {
+  padding: 6px 8px;
+  background: #0d1c38;
+  border: 1px solid #2a4d78;
+  border-radius: 6px;
+  color: #a9c3dc;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+.mini-button:hover { background: #14305a; color: #eaf6ff; border-color: #37c8e8; }
+
+/* Shared modal panels: station refit, codex, deep-space events. */
+#station, #codex, #event {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 18px 20px;
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.75);
+  z-index: 6;
+}
+#station.hidden, #codex.hidden, #event.hidden { display: none; }
+#station { width: 520px; }
+#codex { width: 700px; max-height: 700px; overflow-y: auto; }
+#event { width: 480px; border-color: #8a5a1d; z-index: 7; }
+#station h2, #codex h2, #event h2 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  letter-spacing: 1px;
+  color: #f2f7ff;
+}
+#event h2 { color: #ffd166; }
+#station-close, #codex-close {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  background: none;
+  border: none;
+  color: #7fa3c7;
+  font-size: 22px;
+  cursor: pointer;
+}
+.panel-sub { color: #a9c3dc; font-size: 12.5px; line-height: 1.5; margin: 2px 0 12px; }
+.panel-foot { color: #7fa3c7; font-size: 11.5px; margin: 12px 0 0; }
+#event-text { color: #d7e6f2; line-height: 1.55; margin: 4px 0 14px; }
+
+/* Station refit rows. */
+.upgrade-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 10px;
+  margin-bottom: 7px;
+  background: #0a1428;
+  border: 1px solid #16294a;
+  border-radius: 7px;
+}
+.upgrade-main { flex: 1; min-width: 0; }
+.upgrade-name { font-weight: 700; color: #eaf2fb; font-size: 13.5px; }
+.upgrade-name .pips { color: #ffd166; letter-spacing: 3px; font-size: 11px; margin-left: 6px; }
+.upgrade-desc { color: #7fa3c7; font-size: 12px; margin-top: 2px; line-height: 1.4; }
+.buy-button {
+  padding: 8px 12px;
+  background: #ffd166;
+  border: none;
+  border-radius: 6px;
+  color: #04101f;
+  font-weight: 700;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.buy-button:hover:not(:disabled) { background: #ffdf8a; }
+.buy-button:disabled { background: #22354f; color: #5f7a99; cursor: default; }
+
+/* Event choices. */
+.choice-button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 11px 14px;
+  margin-bottom: 8px;
+  background: #0d1c38;
+  border: 1px solid #8a5a1d;
+  border-radius: 8px;
+  color: #eaf2fb;
+  cursor: pointer;
+}
+.choice-button:hover { background: #1a2c50; border-color: #ffd166; }
+.choice-button b { display: block; font-size: 14px; margin-bottom: 2px; }
+.choice-button span { color: #ffd166; font-size: 12px; }
+
+/* Codex gallery. */
+#codex-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.codex-card {
+  display: flex;
+  gap: 10px;
+  padding: 9px 10px;
+  background: #0a1428;
+  border: 1px solid #16294a;
+  border-radius: 7px;
+  opacity: 0.75;
+}
+.codex-card.found { opacity: 1; border-color: #2a4d78; }
+.codex-orb {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  margin-top: 2px;
+  box-shadow: 0 0 12px rgba(120, 170, 230, 0.35);
+}
+.codex-body { min-width: 0; }
+.codex-name { font-weight: 700; color: #eaf2fb; font-size: 13px; }
+.codex-kind { color: #7fa3c7; font-size: 11px; letter-spacing: 0.5px; }
+.codex-status { color: #ffd166; }
+.codex-card.found .codex-status { color: #7ee081; }
+.codex-blurb { color: #a9c3dc; font-size: 11.5px; line-height: 1.45; margin: 4px 0 0; }
+.codex-yields { color: #ffd166; font-size: 11px; margin-top: 4px; font-variant-numeric: tabular-nums; }

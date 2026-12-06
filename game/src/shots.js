@@ -1,8 +1,21 @@
 // Screenshot presets: deterministic states for ?shot=cover|flight|survey|
-// complete, so the submitted screenshots are real renders of the game's own
-// code showing the ship, a world, the resource figures and the log.
+// event, so the submitted screenshots are real renders of the game's own
+// code showing the ship, the worlds, the resource figures and the log.
+// cover rides the full chart; the others ride the follow camera up close.
 
-import { addLog } from './state.js';
+import { addLog, addFloater } from './state.js';
+import { chartCamera, FOLLOW_ZOOM } from './camera.js';
+
+// Freeze the follow camera so a world point lands on an exact screen
+// point — the framing keeps clear of the DOM panels at the stage edges.
+function frameOn(state, wx, wy, screenX, screenY) {
+  state.camera = {
+    mode: 'follow',
+    zoom: FOLLOW_ZOOM,
+    x: wx - (screenX - 640) / FOLLOW_ZOOM,
+    y: wy - (screenY - 400) / FOLLOW_ZOOM,
+  };
+}
 
 function setSurveyed(state, id, remaining) {
   const planet = state.system.planets.find((p) => p.id === id);
@@ -18,13 +31,14 @@ function placeShipNear(state, x, y, angle) {
   state.ship.vy = 0;
   state.ship.angle = angle;
   state.ship.thrusting = true;
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 16; i++) {
     state.particles.push({
-      x: x - Math.cos(angle) * (16 + i * 7),
-      y: y - Math.sin(angle) * (16 + i * 7) + (i % 3 - 1) * 5,
+      x: x - Math.cos(angle) * (16 + i * 6),
+      y: y - Math.sin(angle) * (16 + i * 6) + (i % 3 - 1) * 4,
       vx: -Math.cos(angle) * 60,
       vy: -Math.sin(angle) * 60,
-      life: 0.4, maxLife: 0.5, size: 3,
+      life: 0.45, maxLife: 0.55, size: 3.6,
+      color: i % 3 === 0 ? '#57d7f2' : '#ffb347',
     });
   }
 }
@@ -50,6 +64,9 @@ export function applyShotPreset(state, shot) {
     placeShipNear(state, thalassa.x + 210, thalassa.y + 190, angle);
     state.autopilot = { x: verdania.x, y: verdania.y, radius: verdania.size, name: verdania.name };
     state.scan = { active: true, target: thalassa, progress: 0.55 };
+    state.camera = chartCamera();
+    addFloater(state, state.system.anomalies.find((a) => a.id === 'ilya').x,
+      state.system.anomalies.find((a) => a.id === 'ilya').y - 74, '+60 WATER ICE', '#9fe8ff');
     addLog(state, 'SS Lumen launched from Meridian Station.', 'info');
     addLog(state, 'Surveyed Meridia (Homeworld) — water ice in the polar caps.', 'find');
     addLog(state, 'Surveyed Cinderfall (Volcanic world) — titanium veins under the ash.', 'find');
@@ -68,13 +85,15 @@ export function applyShotPreset(state, shot) {
     state.cargoTotal = 318;
     state.ship.fuel = 48;
     state.ship.hull = 91;
-    const cinder = byId('cinderfall');
     const zeph = byId('zephyria');
-    const mx = (cinder.x + zeph.x) / 2;
-    const my = (cinder.y + zeph.y) / 2;
-    const angle = Math.atan2(zeph.y - my, zeph.x - mx);
-    placeShipNear(state, mx, my, angle);
+    // Ride in close on the ringed giant: the Lumen small against its bands,
+    // framed in the clear corridor between the two DOM panels.
+    const sx = zeph.x - 210;
+    const sy = zeph.y + 150;
+    const angle = Math.atan2(zeph.y - sy, zeph.x - sx);
+    placeShipNear(state, sx, sy, angle);
     state.autopilot = { x: zeph.x, y: zeph.y, radius: zeph.size, name: zeph.name };
+    frameOn(state, zeph.x, zeph.y, 770, 250);
     addLog(state, 'SS Lumen launched from Meridian Station.', 'info');
     addLog(state, 'Surveyed Cinderfall — titanium veins under the ash.', 'find');
     addLog(state, 'Surveyed Thalassa — polar ice, 110 units of water.', 'find');
@@ -94,10 +113,14 @@ export function applyShotPreset(state, shot) {
     state.cargoTotal = 430;
     state.ship.fuel = 55;
     const verdania = byId('verdania');
-    const angle = Math.atan2(verdania.y - (verdania.y + 80), verdania.x - (verdania.x + 70));
-    placeShipNear(state, verdania.x + 70, verdania.y + 80, angle);
+    const sx = verdania.x + 120;
+    const sy = verdania.y + 185;
+    const angle = Math.atan2(verdania.y - sy, verdania.x - sx);
+    placeShipNear(state, sx, sy, angle);
     state.ship.thrusting = false;
     state.harvest = { active: true, target: verdania };
+    frameOn(state, verdania.x, verdania.y, 395, 290);
+    addFloater(state, verdania.x, verdania.y - verdania.size - 18, '+12 XENOCRYSTAL', '#baffc9');
     addLog(state, 'Surveyed Verdania (Jungle world) — xenocrystal spores in the canopy.', 'find');
     addLog(state, 'Surveyed Thalassa — polar ice, 110 units of water.', 'find');
     addLog(state, 'Harvesting Verdania… xenocrystal +12 and counting.', 'good');
@@ -105,30 +128,65 @@ export function applyShotPreset(state, shot) {
     return { openSurvey: verdania };
   }
 
-  if (shot === 'complete') {
-    state.sol = 9;
-    state.solClock = 1500;
-    for (const p of planets) {
-      p.surveyed = true;
-      p.remaining = 0;
-    }
-    state.surveyedCount = planets.length;
-    state.system.anomalies.forEach((a) => { a.found = true; });
-    state.resources = { titanium: 320, helium: 190, xeno: 130, water: 240, credits: 480 };
-    state.cargoTotal = 880;
-    state.ship.fuel = 100;
-    state.ship.hull = 100;
-    state.ship.x = state.system.station.x + 40;
-    state.ship.y = state.system.station.y + 30;
-    state.ship.angle = Math.PI;
+  if (shot === 'event') {
+    state.sol = 7;
+    state.solClock = 1110;
+    setSurveyed(state, 'meridia', 10);
+    setSurveyed(state, 'cinderfall', 0);
+    setSurveyed(state, 'thalassa', 40);
+    setSurveyed(state, 'verdania', 20);
+    setSurveyed(state, 'kargath', 35);
+    state.resources = { titanium: 260, helium: 30, xeno: 52, water: 170, credits: 310 };
+    state.cargoTotal = 512;
+    state.ship.fuel = 58;
+    state.ship.hull = 84;
+    const monolith = state.system.anomalies.find((a) => a.id === 'monolith');
+    monolith.found = true;
+    const sx = monolith.x + 107;
+    const sy = monolith.y + 227;
+    const angle = Math.atan2(monolith.y - sy, monolith.x - sx);
+    placeShipNear(state, sx, sy, angle);
+    state.ship.thrusting = false;
+    frameOn(state, monolith.x, monolith.y, 400, 300);
+    addLog(state, 'Surveyed Kargath (Desert world) — titanium in the old craters.', 'find');
+    addLog(state, 'Anomaly found — The Silent Monolith. It is humming at the ship.', 'find');
+    addLog(state, 'Decision required, Captain — the Monolith is waiting for an answer.', 'bad');
+    return { showEvent: 'monolith-hum' };
+  }
+
+  if (shot === 'codex') {
+    state.sol = 6;
+    state.solClock = 700;
+    setSurveyed(state, 'meridia', 10);
+    setSurveyed(state, 'cinderfall', 0);
+    setSurveyed(state, 'thalassa', 40);
+    setSurveyed(state, 'verdania', 55);
+    state.system.anomalies.find((a) => a.id === 'ilya').found = true;
+    state.resources = { titanium: 210, helium: 30, xeno: 40, water: 150, credits: 260 };
+    state.cargoTotal = 430;
+    state.camera = chartCamera();
+    return { openCodex: true };
+  }
+
+  if (shot === 'station') {
+    state.sol = 6;
+    state.solClock = 800;
+    setSurveyed(state, 'meridia', 10);
+    setSurveyed(state, 'cinderfall', 0);
+    setSurveyed(state, 'thalassa', 40);
+    state.resources = { titanium: 145, helium: 30, xeno: 40, water: 150, credits: 235 };
+    state.cargoTotal = 365;
+    state.upgradeLevels = { tanks: 1 };
+    state.ship.fuelCap = 150;
+    state.ship.fuel = 150;
+    state.ship.x = state.system.station.x + 30;
+    state.ship.y = state.system.station.y + 24;
     state.ship.thrusting = false;
     state.docked = true;
-    state.complete = true;
-    addLog(state, 'Surveyed Obsidiana — xenocrystal in the deep caves. That is all eight.', 'find');
-    addLog(state, 'Anomaly found — The Silent Monolith. It answered with xenocrystal.', 'find');
-    addLog(state, 'Cargo hold full: 880 units. Heading home.', 'good');
-    addLog(state, 'Docked at Meridian Station — tanks full, hull patched.', 'good');
-    return { showEnd: true };
+    frameOn(state, state.system.station.x, state.system.station.y, 640, 330);
+    addLog(state, 'Docked at Meridian Station — tanks full, hull patched. Press B to refit.', 'good');
+    addLog(state, 'Refit installed at Meridian Station: Extended Tanks Mk 2.', 'good');
+    return { openStation: true };
   }
 
   return {};

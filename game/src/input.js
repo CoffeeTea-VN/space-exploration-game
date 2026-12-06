@@ -1,7 +1,6 @@
 // Keyboard and mouse input. Keys are tracked as a live set; clicks on the
-// canvas are converted to world coordinates for autopilot targeting.
-
-import { screenToWorld } from './render.js';
+// canvas are converted to world coordinates (through the camera, supplied
+// by main.js as hooks.toWorld) for autopilot targeting.
 
 export function createInput(canvas, hooks) {
   const keys = new Set();
@@ -15,7 +14,7 @@ export function createInput(canvas, hooks) {
   };
 
   window.addEventListener('keydown', (e) => {
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code)) {
       e.preventDefault();
     }
     if (e.repeat) return;
@@ -29,7 +28,9 @@ export function createInput(canvas, hooks) {
     const rect = canvas.getBoundingClientRect();
     const scaleX = canvas.width / rect.width;
     const scaleY = canvas.height / rect.height;
-    const [wx, wy] = screenToWorld((e.clientX - rect.left) * scaleX, (e.clientY - rect.top) * scaleY);
+    const sx = (e.clientX - rect.left) * scaleX;
+    const sy = (e.clientY - rect.top) * scaleY;
+    const [wx, wy] = hooks.toWorld ? hooks.toWorld(sx, sy) : [sx, sy];
     if (hooks.onWorldClick) hooks.onWorldClick(wx, wy);
   });
 
